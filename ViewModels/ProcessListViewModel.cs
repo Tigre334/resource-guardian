@@ -17,6 +17,7 @@ namespace ResourceGuardian.ViewModels
         private readonly ProcessMonitorService _monitorService;
         private readonly DispatcherTimer _monitorTimer;
         private List<ProcessSnapshot> _allProcesses = new List<ProcessSnapshot>();
+        private readonly ProcessTreeBuilder _treeBuilder = new ProcessTreeBuilder();
 
         private int _processCount;
         private int _refreshIntervalSeconds = 1;
@@ -24,6 +25,7 @@ namespace ResourceGuardian.ViewModels
         private bool _isMonitoring;
         private bool _isRefreshing;
         private bool _isDisposed;
+        private bool _isTreeViewActive;
         private double _totalWorkingSetMB;
         private double _totalPrivatememoryMB;
         private double? _totalCpuUsage;
@@ -43,6 +45,11 @@ namespace ResourceGuardian.ViewModels
             StopMonitoring();
 
             _monitorTimer.Tick -= OnMonitorTick;
+        }
+
+        public ObservableCollection<ProcessTreeNodeViewModel> TreeRoots
+        {
+            get; private set;
         }
 
         public int ProcessCount
@@ -97,6 +104,21 @@ namespace ResourceGuardian.ViewModels
             private set
             {
                 SetProperty(ref _isRefreshing, value);
+            }
+        }
+
+        public bool IsTreeViewActive
+        {
+            get { return _isTreeViewActive; }
+            set
+            {
+                if (SetProperty(ref _isTreeViewActive, value))
+                {
+                    if (value)
+                    {
+                        ApplyFilter();
+                    }
+                }
             }
         }
 
@@ -166,6 +188,9 @@ namespace ResourceGuardian.ViewModels
             _monitorService = new ProcessMonitorService();
 
             Processes = new ObservableCollection<ProcessSnapshot>();
+
+            TreeRoots =
+                new ObservableCollection<ProcessTreeNodeViewModel>();
 
             _monitorTimer = new DispatcherTimer();
 
@@ -300,6 +325,112 @@ namespace ResourceGuardian.ViewModels
             else
             {
                 TotalCpuUsage = null;
+            }
+
+            if (IsTreeViewActive)
+            {
+                UpdateTree(filtered);
+            }
+        }
+
+
+        private string GetNodeKey(
+            int processId,
+            DateTime? startTime)
+        {
+            return processId.ToString() + ":" +
+                (startTime.HasValue
+                    ? startTime.Value.Ticks.ToString()
+                    : "unknown");
+        }
+
+        private void SaveExpandedStates(
+            IEnumerable<ProcessTreeNodeViewModel> nodes,
+            Dictionary<string, bool> states)
+        {
+            foreach (var node in nodes)
+            {
+                string key = GetNodeKey(
+                    node.ProcessId,
+                    node.StartTime);
+
+                states[key] = node.IsExpanded;
+
+                SaveExpandedStates(
+                    node.Children,
+                    states);
+            }
+        }
+
+        private ProcessTreeNodeViewModel CreateTreeViewModel(
+            ProcessTreeNode node,
+            Dictionary<string, bool> expandedStates,
+            int depth)
+        {
+            var viewModel =
+                new ProcessTreeNodeViewModel(node);
+
+            string key = GetNodeKey(
+                viewModel.ProcessId,
+                viewModel.StartTime);
+
+            bool isExpanded;
+
+            if (expandedStates.TryGetValue(
+                key, out isExpanded))
+            {
+                // 以前の展開状態を復元
+                viewModel.IsExpanded = isExpanded;
+            }
+            else
+            {
+                // 新規ノードはルートのみ展開
+                viewModel.IsExpanded = depth == 0;
+            }
+
+            foreach (var child in node.Children)
+            {
+                viewModel.Children.Add(
+                    CreateTreeViewModel(
+                        child,
+                        expandedStates,
+                        depth + 1));
+            }
+
+            return viewModel;
+        }
+
+        private void UpdateTree(
+            List<ProcessSnapshot> processes)
+        {
+            // 現在の展開状態を保存
+            var expandedStates = new Dictionary<string, bool>();
+
+            SaveExpandedStates(
+                TreeRoots,
+                expandedStates);
+
+            // Modelのツリーを構築
+            var roots = _treeBuilder.Build(processes);
+
+            // ViewModelへの変換
+            var newRoots = new List<ProcessTreeNodeViewModel>();
+
+            foreach (var root in roots)
+            {
+                newRoots.Add(
+                    CreateTreeViewModel(
+                        root,
+                        expandedStates,
+                        0));
+            }
+
+            // GUI表示を更新
+            TreeRoots.Clear();
+
+            foreach (var root in newRoots)
+            {
+                TreeRoots.Add(root);
             }
         }
     }

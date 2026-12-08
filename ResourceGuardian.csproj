@@ -58,16 +58,19 @@
     </ApplicationDefinition>
     <Compile Include="Models\ProcessMetadata.cs" />
     <Compile Include="Models\ProcessSnapshot.cs" />
+    <Compile Include="Models\ProcessTreeNode.cs" />
     <Compile Include="Models\ResourceSummary.cs" />
     <Compile Include="Helpers\RelayCommand.cs" />
     <Compile Include="Services\CpuCalculator.cs" />
     <Compile Include="Services\ExtensionDetectionService.cs" />
     <Compile Include="Services\ProcessMetadataService.cs" />
     <Compile Include="Services\ProcessMonitorService.cs" />
+    <Compile Include="Services\ProcessTreeBuilder.cs" />
     <Compile Include="Services\VsCodeDetectionService.cs" />
     <Compile Include="ViewModels\BaseViewModel.cs" />
     <Compile Include="ViewModels\MainViewModel.cs" />
     <Compile Include="ViewModels\ProcessListViewModel.cs" />
+    <Compile Include="ViewModels\ProcessTreeNodeViewModel.cs" />
     <Page Include="MainWindow.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>

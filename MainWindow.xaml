@@ -132,80 +132,174 @@
         </DockPanel>
         
         <!-- Process List -->
-        <DataGrid Grid.Row="3"
-                  ItemsSource="{Binding Processes}"
-                  AutoGenerateColumns="False"
-                  IsReadOnly="True"
-                  CanUserAddRows="False"
-                  EnableRowVirtualization="True"
-                  EnableColumnVirtualization="True"
-                  ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                  ScrollViewer.VerticalScrollBarVisibility="Auto">
+        <TabControl Grid.Row="3">
 
-            <DataGrid.Columns>
+            <TabItem Header="Process List">
 
-                <DataGridTextColumn
-                    Header="PID"
-                    Binding="{Binding ProcessId}"
-                    Width="70" />
+                <DataGrid
+                    ItemsSource="{Binding Processes}"
+                    AutoGenerateColumns="False"
+                    IsReadOnly="True"
+                    CanUserAddRows="False">
 
-                <DataGridTextColumn
-                    Header="Parent PID"
-                    Binding="{Binding ParentProcessId}"
-                    Width="90" />
+                    <DataGrid.Columns>
 
-                <DataGridTextColumn
-                    Header="Process Name"
-                    Binding="{Binding ProcessName}"
-                    Width="160" />
+                        <DataGridTextColumn
+                                Header="PID"
+                                Binding="{Binding ProcessId}"
+                                Width="70" />
 
-                <DataGridTextColumn
-                    Header="Role"
-                    Binding="{Binding Role}"
-                    Width="150" />
+                        <DataGridTextColumn
+                                Header="Parent PID"
+                                Binding="{Binding ParentProcessId}"
+                                Width="90" />
 
-                <DataGridTextColumn
-                    Header="CPU (%)"
-                    Binding="{Binding CpuUsage,
-                                      StringFormat=F2,
-                                      TargetNullValue=--}"
-                    Width="80" />
+                        <DataGridTextColumn
+                                Header="Process Name"
+                                Binding="{Binding ProcessName}"
+                                Width="160" />
 
-                <DataGridTextColumn
-                    Header="Working Set (MB)"
-                    Binding="{Binding WorkingSetMB,
-                              StringFormat=F2}"
-                    Width="130" />
-                
-                <DataGridTextColumn
-                    Header="Private Memory (MB)"
-                    Binding="{Binding PrivateMemoryMB,
-                              StringFormat=F2}"
-                    Width="150" />
+                        <DataGridTextColumn
+                                Header="Role"
+                                Binding="{Binding Role}"
+                                Width="150" />
 
-                <DataGridTextColumn
-                    Header="VS Code"
-                    Binding="{Binding IsVsCodeRelated}"
-                    Width="80" />
+                        <DataGridTextColumn
+                                Header="CPU (%)"
+                                Binding="{Binding CpuUsage,
+                                                  StringFormat=F2,
+                                                  TargetNullValue=--}"
+                                Width="80" />
 
-                <DataGridTextColumn
-                    Header="Parent Role"
-                    Binding="{Binding ParentRole}"
-                    Width="150" />
+                        <DataGridTextColumn
+                                Header="Working Set (MB)"
+                                Binding="{Binding WorkingSetMB,
+                                          StringFormat=F2}"
+                                Width="130" />
 
-                <DataGridTextColumn
-                    Header="Extension"
-                    Binding="{Binding ExtensionId}"
-                    Width="220" />
+                        <DataGridTextColumn
+                                Header="Private Memory (MB)"
+                                Binding="{Binding PrivateMemoryMB,
+                                          StringFormat=F2}"
+                                Width="150" />
 
-                <DataGridTextColumn
-                    Header="Command Line"
-                    Binding="{Binding CommandLine}"
-                    Width="500" />
+                        <DataGridTextColumn
+                                Header="VS Code"
+                                Binding="{Binding IsVsCodeRelated}"
+                                Width="80" />
 
-            </DataGrid.Columns>
-                
-        </DataGrid>
+                        <DataGridTextColumn
+                                Header="Parent Role"
+                                Binding="{Binding ParentRole}"
+                                Width="150" />
+
+                        <DataGridTextColumn
+                                Header="Extension"
+                                Binding="{Binding ExtensionId}"
+                                Width="220" />
+
+                        <DataGridTextColumn
+                                Header="Command Line"
+                                Binding="{Binding CommandLine}"
+                                Width="500" />
+                        
+                    </DataGrid.Columns>
+                    
+                </DataGrid>
+                    
+            </TabItem>
+
+            <TabItem Header="Process Tree"
+                     IsSelected="{Binding IsTreeViewActive,
+                                          Mode=TwoWay}">
+
+                <DockPanel>
+
+                    <Border DockPanel.Dock="Top"
+                            Background="#F0F0F0"
+                            Padding="8">
+
+                        <TextBlock
+                            Text="Private Memory (MB) / CPU (%): Own / Subtree Total"
+                            Foreground="DimGray" />
+                    </Border>
+                    
+                    <TreeView ItemsSource="{Binding TreeRoots}"
+                          Padding="5"
+                          ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                          ScrollViewer.VerticalScrollBarVisibility="Auto">
+                    
+                        <!-- 展開状態のバインディング -->
+                        <TreeView.ItemContainerStyle>
+
+                            <Style TargetType="{x:Type TreeViewItem}">
+
+                                <Setter Property="IsExpanded"
+                                        Value="{Binding IsExpanded,
+                                                        Mode=TwoWay}" />
+
+                                <Setter Property="Padding"
+                                        Value="2" />
+
+                            </Style>
+                        </TreeView.ItemContainerStyle>
+
+                        <TreeView.Resources>
+
+                            <HierarchicalDataTemplate
+                                DataType="{x:Type vm:ProcessTreeNodeViewModel}"
+                                ItemsSource="{Binding Children}" >
+
+                                <StackPanel Orientation="Horizontal"
+                                            Margin="2">
+
+                                    <!-- Process Name / PID -->
+                                    <TextBlock
+                                        Text="{Binding DisplayName}"
+                                        Width="180"
+                                        FontWeight="SemiBold" />
+
+                                    <!-- Role -->
+                                    <TextBlock
+                                        Text="{Binding Role}"
+                                        Width="150"
+                                        Foreground="DimGray" />
+
+                                    <!-- Private Memory -->
+                                    <TextBlock
+                                        Text="{Binding MemoryDisplay}"
+                                        Width="190" />
+
+                                    <!-- CPU Usage -->
+                                    <TextBlock
+                                        Text="{Binding CpuDisplay}"
+                                        Width="150" />
+
+                                    <!-- Process Count -->
+                                    <TextBlock
+                                        Text="{Binding TotalProcessCount,
+                                               StringFormat='[{0} processes]'}"
+                                        Width="100"
+                                        Foreground="DimGray" />
+
+                                    <!-- Extension -->
+                                    <TextBlock
+                                        Text="{Binding ExtensionId}"
+                                        Foreground="SteelBlue" />
+
+                                </StackPanel>
+
+                            </HierarchicalDataTemplate>
+
+                        </TreeView.Resources>
+                    
+                    </TreeView>
+
+                </DockPanel>
+
+            </TabItem>
+
+        </TabControl>
 
         <StatusBar Grid.Row="4"
                    Margin="0,0,5,0"
